@@ -1,44 +1,19 @@
-diff --git a/internal/runtime/executor/claude_executor_request.go b/internal/runtime/executor/claude_executor_request.go
-index 1ef70fe7..46cac5c1 100644
---- a/internal/runtime/executor/claude_executor_request.go
-+++ b/internal/runtime/executor/claude_executor_request.go
-@@ -3194,6 +3194,28 @@ func (resolver claudeMCPAliasResolver) resolve(name string) (string, bool, error
- 		}
- 	}
- 
-+	// A model may drift the semantic suffix while preserving the keyed tool ID.
-+	// IDs are not globally unique: allocation only prevents full-alias collisions.
-+	// Recover only after semantic matching fails, and only when this request has
-+	// exactly one generated alias with this server and ID. Passthrough tools never
-+	// participate. Ambiguous matches still fail; unknown names keep the upstream fallback.
-+	if validAlias {
-+		idOriginal, idMatches := "", 0
-+		for _, entry := range resolver.aliases {
-+			if entry.parts.server == parts.server && entry.parts.toolID == parts.toolID {
-+				idOriginal = entry.original
-+				idMatches++
-+			}
-+		}
-+		if idMatches == 1 {
-+			log.Debugf("claude oauth mcp alias: recovered drifted tool name %q as %q via unique request-local tool ID", name, idOriginal)
-+			return idOriginal, true, nil
-+		}
-+		if idMatches > 1 {
-+			return "", false, claudeMCPAliasRestoreError{fmt.Errorf("cannot restore Claude OAuth MCP tool alias %q: tool ID matches multiple declared tools", name)}
-+		}
-+	}
+diff --git a/internal/runtime/executor/claude_alias_tool_id_recovery_test.go b/internal/runtime/executor/claude_alias_tool_id_recovery_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..70e29d51d994920b9e5c7d3ce99a0daa6d2c7a25
+--- /dev/null
++++ b/internal/runtime/executor/claude_alias_tool_id_recovery_test.go
+@@ -0,0 +1,70 @@
++package executor
 +
- 	log.Warnf("claude oauth mcp alias: cannot restore tool name %q: no unique request-local match; forwarding it unchanged", name)
- 	return "", false, nil
- }
-diff --git a/internal/runtime/executor/claude_executor_request_remap_test.go b/internal/runtime/executor/claude_executor_request_remap_test.go
-index 0b6b17fb..885b8967 100644
---- a/internal/runtime/executor/claude_executor_request_remap_test.go
-+++ b/internal/runtime/executor/claude_executor_request_remap_test.go
-@@ -1223,3 +1223,63 @@ func TestRemapOAuthToolNames_InlineMCPToolAvoidsAliasCollision(t *testing.T) {
- 		assertBothPaths(t, body, "alpha_tool", collidingMCP, "messages.1.content.0.tool.definition.name", "messages.1.content.1.tool.definition.name")
- 	})
- }
++import (
++	"errors"
++	"fmt"
++	"testing"
++
++	"github.com/MoeForge/moego/ojson"
++	"github.com/router-for-me/CLIProxyAPI/v8/internal/runtime/executor/helps"
++)
 +
 +// The incident alias is reproduced with an explicit table; this does not assert
 +// which original tool was present in the incident's unavailable request table.
@@ -99,3 +74,36 @@ index 0b6b17fb..885b8967 100644
 +		})
 +	}
 +}
+diff --git a/internal/runtime/executor/claude_executor_request.go b/internal/runtime/executor/claude_executor_request.go
+index 1ef70fe7ad5fba83acadb2a410591b01b2931ef6..46cac5c130a3bb9193678e6d56808cc1321c6501 100644
+--- a/internal/runtime/executor/claude_executor_request.go
++++ b/internal/runtime/executor/claude_executor_request.go
+@@ -3194,6 +3194,28 @@ func (resolver claudeMCPAliasResolver) resolve(name string) (string, bool, error
+ 		}
+ 	}
+ 
++	// A model may drift the semantic suffix while preserving the keyed tool ID.
++	// IDs are not globally unique: allocation only prevents full-alias collisions.
++	// Recover only after semantic matching fails, and only when this request has
++	// exactly one generated alias with this server and ID. Passthrough tools never
++	// participate. Ambiguous matches still fail; unknown names keep the upstream fallback.
++	if validAlias {
++		idOriginal, idMatches := "", 0
++		for _, entry := range resolver.aliases {
++			if entry.parts.server == parts.server && entry.parts.toolID == parts.toolID {
++				idOriginal = entry.original
++				idMatches++
++			}
++		}
++		if idMatches == 1 {
++			log.Debugf("claude oauth mcp alias: recovered drifted tool name %q as %q via unique request-local tool ID", name, idOriginal)
++			return idOriginal, true, nil
++		}
++		if idMatches > 1 {
++			return "", false, claudeMCPAliasRestoreError{fmt.Errorf("cannot restore Claude OAuth MCP tool alias %q: tool ID matches multiple declared tools", name)}
++		}
++	}
++
+ 	log.Warnf("claude oauth mcp alias: cannot restore tool name %q: no unique request-local match; forwarding it unchanged", name)
+ 	return "", false, nil
+ }

@@ -1,6 +1,6 @@
 diff --git a/internal/access/config_access/chatgpt_token.go b/internal/access/config_access/chatgpt_token.go
 new file mode 100644
-index 0000000..44ce617
+index 0000000000000000000000000000000000000000..44ce617ef9f7cdc51435ccaf39a0f161537975a1
 --- /dev/null
 +++ b/internal/access/config_access/chatgpt_token.go
 @@ -0,0 +1,245 @@
@@ -251,7 +251,7 @@ index 0000000..44ce617
 +}
 diff --git a/internal/access/config_access/chatgpt_token_test.go b/internal/access/config_access/chatgpt_token_test.go
 new file mode 100644
-index 0000000..8fc2457
+index 0000000000000000000000000000000000000000..8fc245702b5640c07026a5fe47254a6af31a0f71
 --- /dev/null
 +++ b/internal/access/config_access/chatgpt_token_test.go
 @@ -0,0 +1,177 @@

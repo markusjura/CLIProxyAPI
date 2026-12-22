@@ -1,6 +1,6 @@
 # Maintaining our CLIProxyAPI build
 
-This fork owns the patch queue, upstream compatibility tests, and macOS ARM64 and Linux AMD64 release artifacts. Dotfiles owns deployment to the central Proxmox CLIProxyAPI LXC. The app's CLIProxyAPI project is a workspace for this repository; no automation depends on a conversation.
+This fork owns the patch queue, upstream compatibility tests, and Linux AMD64 release artifacts. Dotfiles owns deployment to the central Proxmox CLIProxyAPI LXC. The app's CLIProxyAPI project is a workspace for this repository; no automation depends on a conversation.
 
 ## Update
 
@@ -10,7 +10,7 @@ Run `gh workflow run fork-update.yml --repo markusjura/CLIProxyAPI -f upstream=l
 
 ## Patch ownership
 
-`.fork/patches/*.patch`, applied lexically, is the canonical source of our changes. The checked-in upstream source is a reference snapshot, not the patched production source. Each build fetches an exact upstream tag into an isolated temporary checkout, applies the queue with `git apply --index`, tests executor, translator, API handler, and access packages, and builds there. The handler suite includes in-flight and late WebSocket interruption coverage. We do not rebase or force-push the published branch.
+`.fork/patches/*.patch`, applied lexically, is the canonical source of our changes. The checked-in upstream source is a reference snapshot, not the patched production source. Each build fetches an exact upstream tag into an isolated temporary checkout, applies the queue with `git apply --3way --index`, tests executor, translator, API handler, and access packages, and builds there. Failed test packages run up to three times, because some upstream tests race (`TestAIStudioExecutorClaudeMalformedFunctionCallCancelAfterErrorRecordsConductorFailure` failed 5 of 30 runs on stock v8.1.35). The handler suite includes in-flight and late WebSocket interruption coverage. The three-way merge absorbs upstream edits near ours, such as `go.sum` changes; overlapping edits still fail the build and need a port. We do not rebase or force-push the published branch.
 
 The image limits patch fits inline Claude images, including tool-result images, to Anthropic's limits in both streaming and non-streaming requests. It runs once, in `helps.FitClaudeImages`:
 
@@ -29,13 +29,13 @@ Both environment variables belong to the service unit on the gateway host. Witho
 
 When moving the baseline, check each patch against the new upstream and drop any that upstream makes redundant, after its tests pass on stock upstream. At the current baseline, upstream lacks image resizing and request-byte budgeting, and its stock resolver fails the unique-ID drift table. Its Sign in with ChatGPT binds upstream Codex credentials but does not authenticate inbound clients. Its Claude executor drops OpenAI compaction items instead of summarizing them. Patches use upstream's JSON library, `github.com/MoeForge/moego/ojson`, which combines the gjson and sjson APIs.
 
-To change a patch, create a disposable checkout of the baseline tag, apply the queue, edit and test there, then stage only patch-owned files and export `git diff --cached --binary` back to the corresponding patch file. Keep patches independent where possible. Increment `patch_revision` whenever patches or the build recipe change, and update the baseline after verifying a newer upstream release. A conflict or failed test must be resolved before releasing; never skip a patch to make an update pass.
+To change a patch, create a disposable checkout of the baseline tag, apply the queue, edit and test there, then stage only patch-owned files and export `git diff --cached --binary --full-index` back to the corresponding patch file. When moving the baseline, re-export every patch, because three-way merges need blobs from the baseline tag. Keep patches independent where possible, and put new tests in their own files so upstream test edits cannot conflict. Increment `patch_revision` whenever patches or the build recipe change, and update the baseline after verifying a newer upstream release. A conflict or failed test must be resolved before releasing; never skip a patch to make an update pass.
 
 ## Release and deployment
 
-A fork release uses tag `mj-vUPSTREAM.REVISION`, binary version `UPSTREAM+mj.REVISION`, and a numeric build revision. `release.json` records the upstream commit, fork commit, patch hashes, and archive SHA-256. Commit changes before using `--publish`. Existing release assets are never overwritten. If publication fails after creating a draft, inspect and remove that incomplete draft before retrying; do not promote it manually without verifying its assets.
+A fork release uses tag `mj-vUPSTREAM.REVISION`, binary version `UPSTREAM+mj.REVISION`, and a numeric build revision. Commit changes before using `--publish`. Existing release assets are never overwritten. If publication fails after creating a draft, inspect and remove that incomplete draft before retrying; do not promote it manually without verifying its assets.
 
-Every build tests the same patched source on macOS, builds the macOS ARM64 binary, and cross-compiles a static Linux AMD64 binary. `release.json` retains the original macOS descriptor format; `release-linux-amd64.json` records the Linux archive and binary checksums, upstream commit, fork commit, and identical patch hashes. Both archives and descriptors belong to the same immutable release. Increment `patch_revision` when changing either build recipe.
+Every build tests the patched source and cross-compiles a static Linux AMD64 binary, on Linux or macOS. The workflow uses `ubuntu-latest`, because hosted macOS runners are often unavailable. `release-linux-amd64.json` records the archive and binary checksums, upstream commit, fork commit, and patch hashes. Increment `patch_revision` when changing the build recipe.
 
 Deploy a validated release with `/Users/mj/dotfiles/.scripts/homeserver/deploy-cliproxyapi.py --release mj-vUPSTREAM.REVISION`. It obtains `release-linux-amd64.json` from the fork release, checks provenance and both checksums, uploads to `ssh cliproxy`, and replaces the binary through the server's installer with model-discovery verification and rollback. The service owns its configuration and OAuth state in CT 109; deployment never replaces either. Read `dotfiles/docs/cliproxyapi.md` for access, rollback, backups, and client setup. The daily GitHub workflow remains build-and-publish only.
 

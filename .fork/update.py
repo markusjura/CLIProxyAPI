@@ -5,7 +5,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import platform
 import re
 import subprocess
 import sys
@@ -31,8 +30,6 @@ def sha(path):
 
 
 def build(upstream, output):
-    if platform.system() != 'Darwin' or platform.machine() != 'arm64':
-        raise ValueError('Build on macOS ARM64 (studio, m1, or a macos-15 Actions runner).')
     if upstream == 'latest':
         upstream = json.loads(run('gh', 'api', f"repos/{CONFIG['upstream_repository']}/releases/latest"))['tag_name']
     if not re.fullmatch(r'v\d+\.\d+\.\d+', upstream):
@@ -53,51 +50,44 @@ def build(upstream, output):
     with tempfile.TemporaryDirectory(prefix='cliproxy-build-') as temporary:
         source = Path(temporary)
         run('git', 'init', '-q', str(source))
-        run('git', 'fetch', '--quiet', '--no-tags', '--depth=1',
-            f"https://github.com/{CONFIG['upstream_repository']}.git", f'refs/tags/{upstream}', cwd=source)
-        run('git', 'checkout', '--quiet', '--detach', 'FETCH_HEAD', cwd=source)
+        # The baseline tag holds the blobs the patches were exported from, for three-way merges.
+        run('git', 'fetch', '--quiet', '--no-tags', '--depth=1', f"https://github.com/{CONFIG['upstream_repository']}.git",
+            *(f'refs/tags/{tag}:refs/tags/{tag}' for tag in sorted({upstream, CONFIG['upstream_tag']})), cwd=source)
+        run('git', 'checkout', '--quiet', '--detach', f'refs/tags/{upstream}', cwd=source)
         upstream_commit = run('git', 'rev-parse', 'HEAD', cwd=source)
         for patch in patches:
-            # No fuzzy application, conflict resolution, or silent patch skipping.
-            run('git', 'apply', '--index', str(patch), cwd=source)
+            # Non-overlapping upstream edits merge; a real conflict exits nonzero and fails the build.
+            run('git', 'apply', '--3way', '--index', str(patch), cwd=source)
         print(f'Testing {upstream} with patch revision {revision}', flush=True)
-        run('go', 'test', './internal/runtime/executor/...', './internal/translator/...',
-            './sdk/api/handlers/...', './internal/access/...', cwd=source)
+        # Some upstream tests race. Go caches passing packages, so a retry reruns only failed ones.
+        for attempt in range(3):
+            try:
+                run('go', 'test', './internal/runtime/executor/...', './internal/translator/...',
+                    './sdk/api/handlers/...', './internal/access/...', cwd=source)
+                break
+            except subprocess.CalledProcessError:
+                if attempt == 2:
+                    raise
         binary = source / 'cliproxyapi'
         date = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
         run('go', 'build', '-trimpath',
             f'-ldflags=-s -w -X main.Version={version} -X main.Commit={source_commit} -X main.BuildDate={date}',
-            '-o', str(binary), './cmd/server', cwd=source, env={'CGO_ENABLED':'1'})
-        asset = f'cliproxyapi-{version}-{revision}-arm64.zip'
+            '-o', str(binary), './cmd/server', cwd=source,
+            env={'GOOS': 'linux', 'GOARCH': 'amd64', 'CGO_ENABLED': '0'})
+        asset = f'cliproxyapi-{version}-{revision}-linux-amd64.zip'
         archive = output / asset
         with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as bundle:
             bundle.write(binary, 'cliproxyapi')
             bundle.write(source / 'LICENSE', 'LICENSE')
         binary_sha256 = sha(binary)
-        # The homeserver is x86-64 Linux. Keep the identical tested patch queue.
-        linux_binary = source / 'cliproxyapi-linux-amd64'
-        run('go', 'build', '-trimpath',
-            f'-ldflags=-s -w -X main.Version={version} -X main.Commit={source_commit} -X main.BuildDate={date}',
-            '-o', str(linux_binary), './cmd/server', cwd=source,
-            env={'GOOS': 'linux', 'GOARCH': 'amd64', 'CGO_ENABLED': '0'})
-        linux_archive = output / f'cliproxyapi-{version}-{revision}-linux-amd64.zip'
-        with zipfile.ZipFile(linux_archive, 'w', zipfile.ZIP_DEFLATED) as bundle:
-            bundle.write(linux_binary, 'cliproxyapi')
-            bundle.write(source / 'LICENSE', 'LICENSE')
-        linux_sha256 = sha(linux_binary)
     descriptor = {
-        'version': version, 'build': str(revision), 'arch': 'arm64',
+        'version': version, 'build': str(revision), 'os': 'linux', 'arch': 'amd64',
         'asset': asset, 'sha256': sha(archive), 'binary_sha256': binary_sha256, 'repository': CONFIG['repository'],
         'release_tag': tag, 'source_commit': source_commit, 'dirty': dirty,
         'upstream_tag': upstream, 'upstream_commit': upstream_commit,
         'patches': {p.name: sha(p) for p in patches},
     }
-    (output / 'release.json').write_text(json.dumps(descriptor, indent=2) + '\n')
-    linux_descriptor = descriptor | {
-        'os': 'linux', 'arch': 'amd64', 'asset': linux_archive.name,
-        'sha256': sha(linux_archive), 'binary_sha256': linux_sha256,
-    }
-    (output / 'release-linux-amd64.json').write_text(json.dumps(linux_descriptor, indent=2) + '\n')
+    (output / 'release-linux-amd64.json').write_text(json.dumps(descriptor, indent=2) + '\n')
     print(json.dumps(descriptor, indent=2))
     return descriptor
 
@@ -129,11 +119,10 @@ def main():
         notes = output / 'notes.md'
         notes.write_text(f"Upstream {descriptor['upstream_tag']} ({descriptor['upstream_commit']}).\n\n"
                          f"Fork source {descriptor['source_commit']}; patch revision {descriptor['build']}.\n\n"
-                         'Executor, translator, API handler, and access tests passed. macOS ARM64 and Linux AMD64 builds. Deployment to the central LXC is a separate operation.\n')
-        # Upload as draft, then expose only when all platform archives and descriptors are present.
+                         'Executor, translator, API handler, and access tests passed. Linux AMD64 build. Deployment to the central LXC is a separate operation.\n')
+        # Upload as draft, then expose only when the archive and descriptor are present.
         run('gh', 'release', 'create', descriptor['release_tag'], str(output / descriptor['asset']),
-            str(output / 'release.json'), str(output / 'release-linux-amd64.json'),
-            str(output / json.loads((output / 'release-linux-amd64.json').read_text())['asset']), '--repo', CONFIG['repository'], '--target', descriptor['source_commit'],
+            str(output / 'release-linux-amd64.json'), '--repo', CONFIG['repository'], '--target', descriptor['source_commit'],
             '--title', descriptor['version'], '--notes-file', str(notes), '--draft')
         run('gh', 'release', 'edit', descriptor['release_tag'], '--repo', CONFIG['repository'], '--draft=false', '--latest')
 

@@ -1,6 +1,6 @@
 diff --git a/sdk/api/handlers/compaction_bridge.go b/sdk/api/handlers/compaction_bridge.go
 new file mode 100644
-index 00000000..dc71bdb2
+index 0000000000000000000000000000000000000000..dc71bdb29ebd2aac21ade8754edfa8e45f25bf46
 --- /dev/null
 +++ b/sdk/api/handlers/compaction_bridge.go
 @@ -0,0 +1,138 @@
@@ -144,7 +144,7 @@ index 00000000..dc71bdb2
 +}
 diff --git a/sdk/api/handlers/compaction_bridge_test.go b/sdk/api/handlers/compaction_bridge_test.go
 new file mode 100644
-index 00000000..339688c0
+index 0000000000000000000000000000000000000000..339688c057b904dfe4dd18a5d954011582080c34
 --- /dev/null
 +++ b/sdk/api/handlers/compaction_bridge_test.go
 @@ -0,0 +1,74 @@
@@ -223,7 +223,7 @@ index 00000000..339688c0
 +	})
 +}
 diff --git a/sdk/api/handlers/handlers_execution.go b/sdk/api/handlers/handlers_execution.go
-index b19ffc22..34a3ae6a 100644
+index b19ffc22a385878c0af30e30f9fceb53cead05a4..34a3ae6a0d378c3c2d57878e8532bfc91077bc5d 100644
 --- a/sdk/api/handlers/handlers_execution.go
 +++ b/sdk/api/handlers/handlers_execution.go
 @@ -82,6 +82,7 @@ func (h *BaseAPIHandler) executeWithAuthManagerFormats(ctx context.Context, entr
@@ -235,7 +235,7 @@ index b19ffc22..34a3ae6a 100644
  	if execOptions.Path != "" {
  		reqMeta[coreexecutor.RequestPathMetadataKey] = execOptions.Path
 diff --git a/sdk/api/handlers/handlers_stream.go b/sdk/api/handlers/handlers_stream.go
-index 5e75aca3..1210aa0c 100644
+index 5e75aca3f8877e9c16f751f64e9d20c5228ac629..1210aa0c362e61d2223e21d0eeaaebbec9e2790c 100644
 --- a/sdk/api/handlers/handlers_stream.go
 +++ b/sdk/api/handlers/handlers_stream.go
 @@ -541,6 +541,7 @@ func (h *BaseAPIHandler) executeStreamWithAuthManagerFormats(ctx context.Context
