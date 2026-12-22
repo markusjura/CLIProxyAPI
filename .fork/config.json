@@ -1,6 +1,6 @@
 {
   "repository": "markusjura/CLIProxyAPI",
   "upstream_repository": "router-for-me/CLIProxyAPI",
-  "upstream_tag": "v8.1.23",
-  "patch_revision": 11
+  "upstream_tag": "v8.1.35",
+  "patch_revision": 12
 }

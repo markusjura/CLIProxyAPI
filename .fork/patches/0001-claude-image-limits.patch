@@ -1,5 +1,5 @@
 diff --git a/go.mod b/go.mod
-index e1f1b47..a1033e8 100644
+index 6e18e9c5..df369624 100644
 --- a/go.mod
 +++ b/go.mod
 @@ -59,6 +59,7 @@ require (
@@ -11,10 +11,10 @@ index e1f1b47..a1033e8 100644
  )
  
 diff --git a/go.sum b/go.sum
-index b8ac579..310998b 100644
+index 9bd7c1ab..e57aa7ae 100644
 --- a/go.sum
 +++ b/go.sum
-@@ -254,6 +254,8 @@ golang.org/x/crypto v0.58.0 h1:COkYLr4k7nDI4r6QtMML2AfzeIswWHAJthLS6K/M/54=
+@@ -252,6 +252,8 @@ golang.org/x/crypto v0.58.0 h1:COkYLr4k7nDI4r6QtMML2AfzeIswWHAJthLS6K/M/54=
  golang.org/x/crypto v0.58.0/go.mod h1:Xh+kl5A+M0gMiWDytH2Hhr5Z7WbNCpv/eB/EFgfSk+w=
  golang.org/x/exp v0.0.0-20231006140011-7918f672742d h1:jtJma62tbqLibJ5sFQz8bKtEM8rJBtfilJ2qTU199MI=
  golang.org/x/exp v0.0.0-20231006140011-7918f672742d/go.mod h1:ldy0pHrwJyGW56pPQzzkH36rKxoZW1tw7ZJpeKx+hdo=
@@ -22,12 +22,12 @@ index b8ac579..310998b 100644
 +golang.org/x/image v0.32.0/go.mod h1:/R37rrQmKXtO6tYXAjtDLwQgFLHmhW+V6ayXlxzP2Pc=
  golang.org/x/net v0.0.0-20210226172049-e18ecbb05110/go.mod h1:m0MpNAwzfU5UDzcl9v0D8zg8gWTRqZa9RBIspLL5mdg=
  golang.org/x/net v0.0.0-20210423184538-5f58ad60dda6/go.mod h1:OJAsFXCWl8Ukc7SiCT/9KSuxbyM7479/AVlXFRxuMCk=
- golang.org/x/net v0.60.0 h1:79p50tfZlm0J9YfoDsSi639qSXNGVwEzOPLCxM2FsYU=
+ golang.org/x/net v0.62.0 h1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=
 diff --git a/internal/runtime/executor/claude_executor_execute.go b/internal/runtime/executor/claude_executor_execute.go
-index 9390136..0ad0557 100644
+index f0471fbc..aaf6fd7a 100644
 --- a/internal/runtime/executor/claude_executor_execute.go
 +++ b/internal/runtime/executor/claude_executor_execute.go
-@@ -261,6 +261,10 @@ func (e *ClaudeExecutor) Execute(ctx context.Context, auth *cliproxyauth.Auth, r
+@@ -295,6 +295,10 @@ func (e *ClaudeExecutor) Execute(ctx context.Context, auth *cliproxyauth.Auth, r
  	}
  	extraBetas, _ = extractAndRemoveBetasDoc(doc)
  	bodyForUpstream := doc.Bytes()
@@ -39,10 +39,10 @@ index 9390136..0ad0557 100644
  	bodyForTranslation := bodyForUpstream
  	advisorState.FilterUnknownIDsFromFinalBody(bodyForUpstream)
 diff --git a/internal/runtime/executor/claude_executor_stream.go b/internal/runtime/executor/claude_executor_stream.go
-index cb63d6d..877e8af 100644
+index 661c7a57..f567a972 100644
 --- a/internal/runtime/executor/claude_executor_stream.go
 +++ b/internal/runtime/executor/claude_executor_stream.go
-@@ -255,6 +255,10 @@ func (e *ClaudeExecutor) ExecuteStream(ctx context.Context, auth *cliproxyauth.A
+@@ -289,6 +289,10 @@ func (e *ClaudeExecutor) ExecuteStream(ctx context.Context, auth *cliproxyauth.A
  	}
  	extraBetas, _ = extractAndRemoveBetasDoc(doc)
  	bodyForUpstream := doc.Bytes()
@@ -55,7 +55,7 @@ index cb63d6d..877e8af 100644
  	advisorState.FilterUnknownIDsFromFinalBody(bodyForUpstream)
 diff --git a/internal/runtime/executor/claude_images_integration_test.go b/internal/runtime/executor/claude_images_integration_test.go
 new file mode 100644
-index 0000000..4dad638
+index 00000000..4dad6386
 --- /dev/null
 +++ b/internal/runtime/executor/claude_images_integration_test.go
 @@ -0,0 +1,79 @@
@@ -140,7 +140,7 @@ index 0000000..4dad638
 +}
 diff --git a/internal/runtime/executor/helps/claude_images.go b/internal/runtime/executor/helps/claude_images.go
 new file mode 100644
-index 0000000..009b25d
+index 00000000..009b25d7
 --- /dev/null
 +++ b/internal/runtime/executor/helps/claude_images.go
 @@ -0,0 +1,155 @@
@@ -301,7 +301,7 @@ index 0000000..009b25d
 +}
 diff --git a/internal/runtime/executor/helps/claude_images_test.go b/internal/runtime/executor/helps/claude_images_test.go
 new file mode 100644
-index 0000000..31e1fce
+index 00000000..31e1fce9
 --- /dev/null
 +++ b/internal/runtime/executor/helps/claude_images_test.go
 @@ -0,0 +1,176 @@

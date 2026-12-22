@@ -1,6 +1,6 @@
 diff --git a/sdk/api/handlers/compaction_bridge.go b/sdk/api/handlers/compaction_bridge.go
 new file mode 100644
-index 0000000..dc71bdb
+index 00000000..dc71bdb2
 --- /dev/null
 +++ b/sdk/api/handlers/compaction_bridge.go
 @@ -0,0 +1,138 @@
@@ -144,7 +144,7 @@ index 0000000..dc71bdb
 +}
 diff --git a/sdk/api/handlers/compaction_bridge_test.go b/sdk/api/handlers/compaction_bridge_test.go
 new file mode 100644
-index 0000000..339688c
+index 00000000..339688c0
 --- /dev/null
 +++ b/sdk/api/handlers/compaction_bridge_test.go
 @@ -0,0 +1,74 @@
@@ -223,10 +223,10 @@ index 0000000..339688c
 +	})
 +}
 diff --git a/sdk/api/handlers/handlers_execution.go b/sdk/api/handlers/handlers_execution.go
-index 9cbdbf6..80e3d70 100644
+index b19ffc22..34a3ae6a 100644
 --- a/sdk/api/handlers/handlers_execution.go
 +++ b/sdk/api/handlers/handlers_execution.go
-@@ -78,6 +78,7 @@ func (h *BaseAPIHandler) executeWithAuthManagerFormats(ctx context.Context, entr
+@@ -82,6 +82,7 @@ func (h *BaseAPIHandler) executeWithAuthManagerFormats(ctx context.Context, entr
  	if errMsg != nil {
  		return nil, nil, errMsg
  	}
@@ -235,13 +235,13 @@ index 9cbdbf6..80e3d70 100644
  	if execOptions.Path != "" {
  		reqMeta[coreexecutor.RequestPathMetadataKey] = execOptions.Path
 diff --git a/sdk/api/handlers/handlers_stream.go b/sdk/api/handlers/handlers_stream.go
-index 51d4756..61866df 100644
+index 5e75aca3..1210aa0c 100644
 --- a/sdk/api/handlers/handlers_stream.go
 +++ b/sdk/api/handlers/handlers_stream.go
-@@ -532,6 +532,7 @@ func (h *BaseAPIHandler) executeStreamWithAuthManagerFormats(ctx context.Context
+@@ -541,6 +541,7 @@ func (h *BaseAPIHandler) executeStreamWithAuthManagerFormats(ctx context.Context
+ 		close(errChan)
  		return nil, nil, errChan
  	}
- 	providers = adjustExecutionProvidersForEntryProtocol(entryProtocol, providers)
 +	rawJSON = h.bridgeResponsesCompaction(ctx, entryProtocol, providers, rawJSON)
  	reqMeta := requestExecutionMetadata(ctx)
  	if execOptions.Path != "" {

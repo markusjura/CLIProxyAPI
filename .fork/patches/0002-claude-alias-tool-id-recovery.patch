@@ -1,8 +1,8 @@
 diff --git a/internal/runtime/executor/claude_executor_request.go b/internal/runtime/executor/claude_executor_request.go
-index 82bd6c8..4adacc9 100644
+index 1ef70fe7..46cac5c1 100644
 --- a/internal/runtime/executor/claude_executor_request.go
 +++ b/internal/runtime/executor/claude_executor_request.go
-@@ -2736,6 +2736,28 @@ func (resolver claudeMCPAliasResolver) resolve(name string) (string, bool, error
+@@ -3194,6 +3194,28 @@ func (resolver claudeMCPAliasResolver) resolve(name string) (string, bool, error
  		}
  	}
  
@@ -32,12 +32,12 @@ index 82bd6c8..4adacc9 100644
  	return "", false, nil
  }
 diff --git a/internal/runtime/executor/claude_executor_request_remap_test.go b/internal/runtime/executor/claude_executor_request_remap_test.go
-index 56fe743..ddb7aa7 100644
+index 0b6b17fb..885b8967 100644
 --- a/internal/runtime/executor/claude_executor_request_remap_test.go
 +++ b/internal/runtime/executor/claude_executor_request_remap_test.go
-@@ -1161,3 +1161,63 @@ func TestReverseRemapWrappedCallerMCPToolStaysAnErrorWhenAmbiguous(t *testing.T)
- 		t.Fatalf("ambiguous wrapped tool error = %v, want matches multiple declared tools", errReverse)
- 	}
+@@ -1223,3 +1223,63 @@ func TestRemapOAuthToolNames_InlineMCPToolAvoidsAliasCollision(t *testing.T) {
+ 		assertBothPaths(t, body, "alpha_tool", collidingMCP, "messages.1.content.0.tool.definition.name", "messages.1.content.1.tool.definition.name")
+ 	})
  }
 +
 +// The incident alias is reproduced with an explicit table; this does not assert
