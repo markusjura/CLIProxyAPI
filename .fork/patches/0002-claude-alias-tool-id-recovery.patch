@@ -75,10 +75,10 @@ index 0000000000000000000000000000000000000000..70e29d51d994920b9e5c7d3ce99a0daa
 +	}
 +}
 diff --git a/internal/runtime/executor/claude_executor_request.go b/internal/runtime/executor/claude_executor_request.go
-index 1ef70fe7ad5fba83acadb2a410591b01b2931ef6..46cac5c130a3bb9193678e6d56808cc1321c6501 100644
+index 858224d2dc01d2c48775e66af79534c3e2106935..3ae23a7b06c5ed94a0951fd73ab5dcfa58c73c4c 100644
 --- a/internal/runtime/executor/claude_executor_request.go
 +++ b/internal/runtime/executor/claude_executor_request.go
-@@ -3194,6 +3194,28 @@ func (resolver claudeMCPAliasResolver) resolve(name string) (string, bool, error
+@@ -3215,6 +3215,28 @@ func (resolver claudeMCPAliasResolver) resolve(name string) (string, bool, error
  		}
  	}
  
